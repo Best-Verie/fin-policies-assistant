@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { checkHealth, pingClaude, type HealthResult, type PingResponse } from './api'
+import SearchPanel from './SearchPanel'
 
 type Check = { label: string; path: string; result?: HealthResult }
 
@@ -51,7 +52,7 @@ export default function App() {
     <main className="min-h-screen bg-gray-50 text-gray-900">
       <div className="mx-auto max-w-2xl px-4 py-10">
         <h1 className="text-2xl font-semibold">Rwanda Financial Policy Assistant</h1>
-        <p className="mt-1 text-gray-600">Phase 1: checking that every piece is connected.</p>
+        <p className="mt-1 text-gray-600">Development dashboard: system status, document search and a Claude test.</p>
 
         <section className="mt-8 rounded-lg border border-gray-200 bg-white p-5">
           <h2 className="font-semibold">System status</h2>
@@ -61,6 +62,8 @@ export default function App() {
             ))}
           </ul>
         </section>
+
+        <SearchPanel />
 
         <section className="mt-6 rounded-lg border border-gray-200 bg-white p-5">
           <h2 className="font-semibold">Claude test</h2>

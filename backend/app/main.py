@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 
 from .config import settings
 from .db import check_database
+from .ingestion import pipeline
+from .ingestion.models import EmbeddedChunk
 from .llm import ClaudeNotConfigured, ClaudeRefused, ask_claude
 
 app = FastAPI(title="Rwanda Financial Policy Assistant API", version="0.1.0")
@@ -53,3 +55,33 @@ async def claude_ping(body: PingRequest) -> dict:
         raise HTTPException(status_code=502, detail=f"Anthropic API error ({exc.status_code})")
     except anthropic.APIConnectionError:
         raise HTTPException(status_code=503, detail="Could not reach the Anthropic API")
+
+
+@app.get("/api/documents")
+def list_documents() -> list[dict]:
+    """Documents ingested so far (from data/processed/ until the database is ready)."""
+    return [
+        {
+            "source_file": doc.source_file,
+            "title": doc.metadata.title,
+            "institution": doc.metadata.institution,
+            "legal_status": doc.metadata.legal_status.value,
+            "page_count": doc.page_count,
+            "chunks": len(doc.chunks),
+            "searchable": any(isinstance(c, EmbeddedChunk) for c in doc.chunks),
+        }
+        for doc in pipeline.load_results()
+    ]
+
+
+class SearchRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+# Plain "def" (not async): embedding is CPU work, so FastAPI runs it in a
+# worker thread instead of blocking the server. The first call loads the model.
+@app.post("/api/search")
+def search_documents(body: SearchRequest) -> dict:
+    hits = pipeline.search(body.question, top_k=body.top_k)
+    return {"question": body.question, "results": hits}

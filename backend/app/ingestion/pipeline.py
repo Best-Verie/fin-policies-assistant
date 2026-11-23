@@ -56,21 +56,25 @@ def ingest_pdf(pdf_path: Path, metadata: DocumentMetadata, embed: bool = True) -
     )
 
 
-def save_result(result: IngestionResult, out_dir: Path = PROCESSED_DIR) -> Path:
+def save_result(result: IngestionResult, out_dir: Path | None = None) -> Path:
+    out_dir = out_dir or PROCESSED_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / (Path(result.source_file).stem + ".json")
     out_path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
     return out_path
 
 
-def load_results(in_dir: Path = PROCESSED_DIR) -> list[IngestionResult]:
+def load_results(in_dir: Path | None = None) -> list[IngestionResult]:
+    in_dir = in_dir or PROCESSED_DIR
+    if not in_dir.exists():
+        return []
     return [
         IngestionResult.model_validate(json.loads(p.read_text(encoding="utf-8")))
         for p in sorted(in_dir.glob("*.json"))
     ]
 
 
-def search(question: str, top_k: int = 5, in_dir: Path = PROCESSED_DIR) -> list[dict]:
+def search(question: str, top_k: int = 5, in_dir: Path | None = None) -> list[dict]:
     """Brute-force cosine search over saved chunks. Stand-in for pgvector."""
     from .embeddings import embed_query
 

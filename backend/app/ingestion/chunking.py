@@ -19,7 +19,9 @@ from .models import Chunk, Language, TextBlock
 
 DEFAULT_MAX_WORDS = 250
 DEFAULT_OVERLAP_WORDS = 40
-MIN_WORDS_BEFORE_ARTICLE_BREAK = 40
+# Break at a new article unless the current chunk is only a title or heading.
+# Many legal articles are a single short sentence, so keep this low.
+MIN_WORDS_BEFORE_ARTICLE_BREAK = 10
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.;:!?])\s+")
 _ARTICLE_RE = re.compile(r"^(article|ingingo\s+ya|art\.)\s*\d+", re.IGNORECASE)
