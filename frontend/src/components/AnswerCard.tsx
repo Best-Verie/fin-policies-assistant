@@ -124,7 +124,7 @@ function AnswerText({ answer, onCite }: { answer: Answer; onCite: (id: number) =
             type="button"
             onClick={() => onCite(id)}
             aria-label={`${t.cite_aria} ${id}`}
-            className="mx-0.5 inline-flex h-6 min-w-[26px] cursor-pointer items-center justify-center rounded-[7px] bg-primary-soft px-1.5 align-[2px] text-[13px] leading-none font-bold text-primary hover:bg-primary hover:text-on-primary"
+            className="mx-0.5 inline-flex h-6 min-w-[26px] cursor-pointer items-center justify-center rounded-sm bg-primary-soft px-1.5 align-[2px] text-[13px] leading-none font-bold text-primary hover:bg-primary hover:text-on-primary"
           >
             {id}
           </button>
@@ -176,7 +176,7 @@ function Feedback({ entry, onUpdate }: { entry: Entry; onUpdate: Props['onUpdate
   const t = useT()
   const voteCls = (on: boolean) =>
     cx(
-      'inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[10px] border',
+      'inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border',
       on ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted hover:bg-surface-2 hover:text-ink',
     )
   const reasons: [ReportReason, string][] = [
@@ -274,7 +274,7 @@ function Answered({ entry, onToggleSimple, onUpdate, onViewSource }: Omit<Props,
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="text-[12.5px] font-bold tracking-wider text-muted uppercase">{t.answer}</span>
+        <span className="border-l-4 border-primary pl-2 text-[12.5px] font-extrabold tracking-wider text-ink uppercase">{t.answer}</span>
         <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-muted">{t.langs[answer.language]}</span>
       </div>
 
@@ -342,5 +342,5 @@ export default function AnswerCard(props: Props) {
   else if (entry.answer?.status === 'insufficient_evidence') body = <NotFound />
   else if (entry.answer?.status === 'error') body = <ErrorState onRetry={props.onRetry} />
   else body = <Answered {...props} />
-  return <div className="rounded-2xl border border-line bg-surface px-4 py-4.5 sm:px-6.5 sm:py-6">{body}</div>
+  return <div className="rounded-lg border-[1.5px] border-ink/15 bg-surface px-4 py-4.5 shadow-[4px_4px_0_var(--line)] sm:px-6.5 sm:py-6">{body}</div>
 }

@@ -4,6 +4,7 @@ import { Badge, InstitutionBadge } from '../components/Badges'
 import { Brand } from '../components/AppShell'
 import { LanguageSelect, SkipLink, ThemeToggle } from '../components/Controls'
 import { ArrowRightIcon, BookIcon, BriefcaseIcon, CheckIcon, ClockIcon, InfoIcon, ShopIcon, UserIcon } from '../components/Icons'
+import Imigongo from '../components/Imigongo'
 import { btn, cx, wrapWide } from '../components/ui'
 
 const WHO_ICONS = [UserIcon, ShopIcon, BookIcon, BriefcaseIcon]
@@ -14,12 +15,12 @@ function scrollToSection(id: string) {
 
 export default function LandingPage() {
   const t = useT()
-  const sectionLink = 'flex min-h-11 cursor-pointer items-center rounded-[10px] px-3 py-2 text-[15px] font-semibold text-muted hover:bg-surface-2 hover:text-ink'
+  const sectionLink = 'flex min-h-11 cursor-pointer items-center rounded-md px-3 py-2 text-[15px] font-semibold text-muted hover:bg-surface-2 hover:text-ink'
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
       <SkipLink />
-      <header className="sticky top-0 z-30 border-b border-line bg-surface">
+      <header className="sticky top-0 z-30 bg-surface">
         <div className={cx(wrapWide, 'flex min-h-16 items-center gap-2')}>
           <Brand showSub={false} />
           <nav aria-label={t.lp_nav_label} className="ml-4 hidden gap-1 lg:flex">
@@ -41,14 +42,15 @@ export default function LandingPage() {
             </a>
           </div>
         </div>
+        <Imigongo height={6} />
       </header>
 
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <section className="py-10 lg:py-20">
           <div className={cx(wrapWide, 'grid items-center gap-9 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14')}>
             <div>
-              <p className="m-0 inline-flex flex-wrap gap-x-2.5 rounded-full bg-primary-soft px-3 py-1.5 text-[13.5px] font-semibold text-primary">{t.lp_eyebrow}</p>
-              <h1 className="mt-4.5 mb-0 text-[clamp(32px,6.2vw,54px)] leading-[1.08] font-extrabold tracking-tight">{t.lp_h1}</h1>
+              <p className="m-0 inline-flex flex-wrap gap-x-2.5 border-l-4 border-primary pl-3 text-[13.5px] font-bold tracking-wide text-primary uppercase">{t.lp_eyebrow}</p>
+              <h1 className="mt-5 mb-0 text-[clamp(34px,6.6vw,60px)] leading-[1.02] font-extrabold tracking-[-0.025em] uppercase [font-variation-settings:'opsz'_96]">{t.lp_h1}</h1>
               <p className="mt-4.5 mb-0 max-w-[560px] text-lg leading-relaxed text-muted">{t.lp_sub}</p>
               <div className="mt-6.5 flex flex-wrap gap-2.5">
                 <a href={href('/ask')} className={cx(btn.primary, btn.lg)}>
@@ -65,16 +67,16 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <figure className="m-0 rounded-[18px] border border-line bg-surface p-4.5 shadow-[0_18px_40px_-24px_rgba(10,40,48,0.35)] sm:p-5.5" aria-label={t.lp_preview_label}>
-              <p className="m-0 ml-auto max-w-[86%] rounded-[14px_14px_4px_14px] bg-primary-soft px-3.5 py-2 text-[15px] font-medium">
+            <figure className="m-0 rounded-lg border-[1.5px] border-ink bg-surface p-4.5 shadow-[8px_8px_0_var(--primary)] sm:p-5.5" aria-label={t.lp_preview_label}>
+              <p className="m-0 ml-auto max-w-[86%] rounded-md bg-primary-soft px-3.5 py-2 text-[15px] font-medium">
                 <span className="block text-[11.5px] font-bold tracking-wider text-primary uppercase">{t.you}</span>
                 {t.lp_preview_q}
               </p>
-              <div className="mt-3.5 rounded-[14px] border border-line bg-bg p-4">
+              <div className="mt-3.5 rounded-lg border border-line bg-bg p-4">
                 <p className="m-0 text-xs font-bold tracking-wider text-muted uppercase">{t.answer}</p>
                 <p className="mt-2 mb-0 text-[16.5px] leading-[1.7]">
-                  {t.lp_preview_a1} <span className="mx-0.5 inline-flex h-5.5 min-w-6 items-center justify-center rounded-[7px] bg-primary-soft px-1.5 align-[2px] text-[12.5px] leading-none font-bold text-primary">1</span>{' '}
-                  {t.lp_preview_a2} <span className="mx-0.5 inline-flex h-5.5 min-w-6 items-center justify-center rounded-[7px] bg-primary-soft px-1.5 align-[2px] text-[12.5px] leading-none font-bold text-primary">1</span>
+                  {t.lp_preview_a1} <span className="mx-0.5 inline-flex h-5.5 min-w-6 items-center justify-center rounded-sm bg-primary-soft px-1.5 align-[2px] text-[12.5px] leading-none font-bold text-primary">1</span>{' '}
+                  {t.lp_preview_a2} <span className="mx-0.5 inline-flex h-5.5 min-w-6 items-center justify-center rounded-sm bg-primary-soft px-1.5 align-[2px] text-[12.5px] leading-none font-bold text-primary">1</span>
                 </p>
                 <div className="mt-3.5 flex gap-2.5 border-t border-line pt-3">
                   <span className="flex h-6.5 w-6.5 flex-none items-center justify-center rounded-lg bg-primary text-[13px] font-bold text-on-primary" aria-hidden="true">
@@ -179,7 +181,7 @@ export default function LandingPage() {
             <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
               <ul className="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-2">
                 {(['BNR', 'MINECOFIN', 'RRA', 'CMA'] as const).map((k) => (
-                  <li key={k} className="rounded-[14px] border border-line bg-surface p-4">
+                  <li key={k} className="rounded-lg border border-line bg-surface p-4">
                     <p className="m-0 text-lg font-extrabold tracking-wide text-primary">{k}</p>
                     <p className="mt-0.5 mb-0 text-[14.5px] leading-snug font-semibold">{t.inst_short[k]}</p>
                     <p className="mt-1 mb-0 text-sm text-muted">{t.inst_desc[k]}</p>
@@ -220,7 +222,7 @@ export default function LandingPage() {
             </h2>
             <ul className="mt-6 grid list-none gap-3 p-0 lg:grid-cols-3">
               {t.lp_limits.map((l) => (
-                <li key={l} className="flex items-start gap-3 rounded-[14px] border border-line bg-bg p-4.5 text-[15.5px] leading-normal">
+                <li key={l} className="flex items-start gap-3 rounded-lg border border-line bg-bg p-4.5 text-[15.5px] leading-normal">
                   <InfoIcon className="mt-0.5 text-muted" />
                   <span>{l}</span>
                 </li>
@@ -229,15 +231,16 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-deep py-14 text-on-deep" aria-labelledby="final-title">
-          <div className={cx(wrapWide, 'flex flex-wrap items-center justify-between gap-5')}>
+        <section className="bg-deep text-on-deep" aria-labelledby="final-title">
+          <Imigongo height={14} />
+          <div className={cx(wrapWide, 'flex flex-wrap items-center justify-between gap-5 py-14')}>
             <div>
-              <h2 id="final-title" className="m-0 max-w-[620px] text-[clamp(24px,4vw,34px)] leading-tight font-extrabold">
+              <h2 id="final-title" className="m-0 max-w-[620px] text-[clamp(24px,4vw,34px)] leading-tight font-extrabold uppercase">
                 {t.lp_final_title}
               </h2>
               <p className="mt-2 mb-0 max-w-[560px] opacity-85">{t.lp_final_sub}</p>
             </div>
-            <a href={href('/ask')} className={cx(btn.lg, 'inline-flex items-center gap-2 rounded-[11px] bg-on-deep font-semibold text-deep no-underline hover:bg-white hover:text-deep')}>
+            <a href={href('/ask')} className={cx(btn.primary, btn.lg)}>
               {t.lp_cta}
               <ArrowRightIcon size={16} strokeWidth={2.2} />
             </a>
@@ -245,7 +248,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-line bg-surface py-5 text-[13.5px] text-muted">
+      <footer className="bg-surface py-5 text-[13.5px] text-muted">
         <div className={cx(wrapWide, 'flex flex-wrap justify-between gap-x-5 gap-y-2')}>
           <p className="m-0">{t.disclaimer}</p>
           <div className="flex gap-4">

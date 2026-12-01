@@ -387,7 +387,7 @@ function UsersTab() {
                     )}
                   </div>
                   {confirmId === m.id && (
-                    <div className="col-span-full flex flex-wrap items-center gap-2 rounded-[10px] bg-err-bg px-3 py-2.5 text-sm text-err" role="alert">
+                    <div className="col-span-full flex flex-wrap items-center gap-2 rounded-md bg-err-bg px-3 py-2.5 text-sm text-err" role="alert">
                       <span className="flex-[1_1_220px]">Remove {m.name}? They lose access right away. This can't be undone.</span>
                       <button
                         type="button"

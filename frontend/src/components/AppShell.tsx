@@ -3,6 +3,7 @@ import { useT } from '../app/prefs'
 import { href, type Route } from '../app/router'
 import { LanguageSelect, SkipLink, ThemeToggle } from './Controls'
 import { CloseIcon, LogoIcon, MenuIcon } from './Icons'
+import Imigongo from './Imigongo'
 import { cx, iconBtn, wrapWide } from './ui'
 
 type NavKey = 'ask' | 'documents' | 'about'
@@ -17,12 +18,12 @@ function activeNav(route: Route): NavKey | null {
 export function Brand({ showSub = true }: { showSub?: boolean }) {
   const t = useT()
   return (
-    <a href={href('/')} className="-ml-1 flex min-h-11 items-center gap-2.5 rounded-[10px] p-1 text-ink no-underline hover:text-ink" aria-label={t.brand}>
-      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-[10px] bg-primary text-on-primary">
+    <a href={href('/')} className="-ml-1 flex min-h-11 items-center gap-2.5 rounded-md p-1 text-ink no-underline hover:text-ink" aria-label={t.brand}>
+      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-primary text-on-primary">
         <LogoIcon />
       </span>
       <span className="hidden flex-col leading-tight min-[430px]:flex">
-        <span className="text-[15.5px] font-bold">{t.brand}</span>
+        <span className="text-[15.5px] font-extrabold tracking-tight uppercase">{t.brand}</span>
         {showSub && <span className="text-[12.5px] text-muted">{t.brand_sub}</span>}
       </span>
     </a>
@@ -40,8 +41,10 @@ function Header({ route }: { route: Route }) {
   ]
   const linkCls = (key: NavKey) =>
     cx(
-      'flex min-h-11 items-center rounded-[10px] px-3.5 py-2 text-[15px] font-semibold no-underline',
-      active === key ? 'bg-primary-soft text-primary hover:text-primary' : 'text-muted hover:bg-surface-2 hover:text-ink',
+      'flex min-h-11 items-center px-3 py-2 text-[15px] font-bold no-underline',
+      active === key
+        ? 'text-ink shadow-[inset_0_-3px_0_var(--primary)] hover:text-ink'
+        : 'text-muted hover:text-ink hover:shadow-[inset_0_-3px_0_var(--line)]',
     )
   const links = items.map(([key, label, path]) => (
     <a key={key} href={href(path)} className={linkCls(key)} aria-current={active === key ? 'page' : undefined} onClick={() => setOpen(false)}>
@@ -50,7 +53,7 @@ function Header({ route }: { route: Route }) {
   ))
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface">
+    <header className="sticky top-0 z-30 bg-surface">
       <div className={cx(wrapWide, 'flex min-h-16 items-center gap-2')}>
         <Brand />
         <nav aria-label={t.main_nav} className="ml-4 hidden gap-1 md:flex">
@@ -76,6 +79,7 @@ function Header({ route }: { route: Route }) {
           {links}
         </nav>
       )}
+      <Imigongo height={6} />
     </header>
   )
 }
@@ -83,7 +87,8 @@ function Header({ route }: { route: Route }) {
 function Footer() {
   const t = useT()
   return (
-    <footer className="border-t border-line bg-surface py-4 text-[13.5px] text-muted">
+    <footer className="bg-surface pb-4 text-[13.5px] text-muted">
+      <Imigongo height={6} className="mb-4" />
       <div className={cx(wrapWide, 'flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5')}>
         <p className="m-0">{t.footer_proto}</p>
         <div className="flex gap-4">

@@ -55,7 +55,7 @@ export default function AskPage({ conversation, onViewSource }: { conversation: 
     <div className={wrap}>
       {empty && (
         <section className="pt-5 pb-2">
-          <h1 className="m-0 max-w-[680px] text-[clamp(26px,5.4vw,38px)] leading-[1.18] font-extrabold tracking-tight">{t.hero_title}</h1>
+          <h1 className="m-0 max-w-[680px] text-[clamp(28px,5.6vw,42px)] leading-[1.05] font-extrabold tracking-[-0.02em] uppercase">{t.hero_title}</h1>
           <p className="mt-3 mb-0 max-w-[640px] text-[17px] text-muted">{t.hero_sub}</p>
         </section>
       )}
@@ -63,7 +63,7 @@ export default function AskPage({ conversation, onViewSource }: { conversation: 
       <div className="flex flex-col gap-7.5" aria-live="polite">
         {entries.map((entry) => (
           <article key={entry.id} id={`entry-${entry.id}`} className="flex scroll-mt-21 flex-col gap-3">
-            <div className="max-w-[88%] self-end rounded-[16px_16px_4px_16px] bg-primary-soft px-4 py-2.5">
+            <div className="max-w-[88%] self-end rounded-md border-r-4 border-primary bg-primary-soft px-4 py-2.5">
               <span className="block text-xs font-bold tracking-wider text-primary uppercase">{t.you}</span>
               <p className="m-0 font-medium [overflow-wrap:anywhere]">{entry.question}</p>
             </div>
@@ -85,7 +85,7 @@ export default function AskPage({ conversation, onViewSource }: { conversation: 
         <label htmlFor="question" className="sr-only">
           {t.ask_label}
         </label>
-        <div className="flex items-stretch gap-2 rounded-2xl border-[1.5px] border-line bg-surface p-1.5 focus-within:border-primary focus-within:ring-3 focus-within:ring-primary-soft">
+        <div className="flex items-stretch gap-2 rounded-lg border-2 border-ink bg-surface p-1.5 shadow-[4px_4px_0_var(--primary)] focus-within:ring-3 focus-within:ring-focus/40">
           <input
             id="question"
             type="text"
@@ -115,7 +115,7 @@ export default function AskPage({ conversation, onViewSource }: { conversation: 
                 key={c.q}
                 type="button"
                 onClick={() => ask(c.q, { outcome: c.outcome })}
-                className="flex min-h-13 cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3 text-left text-[15px] leading-snug text-ink hover:border-primary hover:bg-primary-soft"
+                className="flex min-h-13 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-ink/15 bg-surface px-3.5 py-3 text-left text-[15px] leading-snug text-ink transition-[box-shadow,border-color] hover:border-ink hover:shadow-[3px_3px_0_var(--primary)]"
               >
                 <span className="mt-px flex-none rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold text-muted">{c.lang.toUpperCase()}</span>
                 <span lang={c.lang}>{c.q}</span>

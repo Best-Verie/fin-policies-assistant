@@ -18,7 +18,7 @@ export function LanguageSelect() {
         id={id}
         value={lang}
         onChange={(e) => setLang(e.target.value as Language)}
-        className="h-11 max-w-[156px] cursor-pointer appearance-none rounded-[10px] border border-line bg-surface-2 pr-7 pl-[34px] text-sm font-semibold text-ink"
+        className="h-11 max-w-[156px] cursor-pointer appearance-none rounded-md border border-line bg-surface-2 pr-7 pl-[34px] text-sm font-semibold text-ink"
       >
         <option value="en">English</option>
         <option value="fr">Français</option>

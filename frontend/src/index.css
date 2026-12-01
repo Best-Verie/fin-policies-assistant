@@ -2,55 +2,56 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* "Rwandan modern": cream, charcoal and terracotta, after imigongo art. */
 :root {
-  --bg: #f5f8f8;
-  --surface: #ffffff;
-  --surface-2: #ebf1f2;
-  --ink: #13232a;
-  --muted: #475a62;
-  --line: #d2dde0;
-  --primary: #0b5563;
-  --primary-hover: #073f49;
-  --on-primary: #ffffff;
-  --primary-soft: #e1eff1;
-  --deep: #0a3f49;
-  --on-deep: #e8f3f5;
-  --focus: #0a6fb8;
-  --ok-bg: #dff2e6;
-  --ok: #155c37;
-  --warn-bg: #fff1d2;
-  --warn: #6f4400;
-  --warn-line: #e2b85a;
-  --err-bg: #fce8e6;
-  --err: #9e2317;
-  --mark: #ffe59a;
-  --hl: #d3eaee;
+  --bg: #f4ede2;
+  --surface: #fbf7f0;
+  --surface-2: #ece2d3;
+  --ink: #1e1b18;
+  --muted: #5c5248;
+  --line: #d8cbb8;
+  --primary: #a2471f;
+  --primary-hover: #833816;
+  --on-primary: #fff8f0;
+  --primary-soft: #f3ddd0;
+  --deep: #1e1b18;
+  --on-deep: #f4ede2;
+  --focus: #1f5fa8;
+  --ok-bg: #e1ebd8;
+  --ok: #2e5e2e;
+  --warn-bg: #f6e4bc;
+  --warn: #6e4600;
+  --warn-line: #d9b36a;
+  --err-bg: #f8deda;
+  --err: #9b2416;
+  --mark: #f3d27a;
+  --hl: #f3ddd0;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0d1517;
-  --surface: #152125;
-  --surface-2: #1c2b30;
-  --ink: #e3ecee;
-  --muted: #a2b3b9;
-  --line: #2b3d43;
-  --primary: #6cc5d3;
-  --primary-hover: #93d7e1;
-  --on-primary: #05262c;
-  --primary-soft: #15363e;
-  --deep: #10353c;
-  --on-deep: #e3f1f3;
-  --focus: #7fc8ff;
-  --ok-bg: #12331f;
-  --ok: #8edbab;
-  --warn-bg: #382a0c;
-  --warn: #f2c866;
+  --bg: #171310;
+  --surface: #201b17;
+  --surface-2: #2a241f;
+  --ink: #f1e8db;
+  --muted: #b5a898;
+  --line: #3a322b;
+  --primary: #e58a5c;
+  --primary-hover: #f0a27a;
+  --on-primary: #1e1b18;
+  --primary-soft: #3a2519;
+  --deep: #0f0c0a;
+  --on-deep: #f1e8db;
+  --focus: #8cc0ff;
+  --ok-bg: #1e2f1d;
+  --ok: #a6d49a;
+  --warn-bg: #3a2b0e;
+  --warn: #f0c66b;
   --warn-line: #7a5b1c;
-  --err-bg: #3b1613;
+  --err-bg: #3d1714;
   --err: #ffaea4;
-  --mark: #5c4810;
-  --hl: #1e4850;
+  --mark: #6b4a12;
+  --hl: #3a2519;
   color-scheme: dark;
 }
 
@@ -77,8 +78,14 @@
   --color-err: var(--err);
   --color-mark: var(--mark);
   --color-hl: var(--hl);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Arial, sans-serif;
+  --font-sans: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
   --font-serif: Georgia, "Times New Roman", serif;
+  /* Tighter corners than the Tailwind defaults: less "app", more print. */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
 }
 
 @layer base {
@@ -90,6 +97,7 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
   }
@@ -102,6 +110,9 @@
   }
   a:hover {
     color: var(--primary-hover);
+  }
+  ::selection {
+    background: var(--primary-soft);
   }
 }
 

@@ -22,14 +22,11 @@ function Svg({ size = 20, className, strokeWidth = 2, children }: IconProps & { 
   )
 }
 
+// Nested diamonds, the basic imigongo motif.
 export const LogoIcon = (p: IconProps) => (
   <Svg {...p}>
-    <path d="M3 21h18" />
-    <path d="M5 21V10" />
-    <path d="M19 21V10" />
-    <path d="M9.7 21V10" />
-    <path d="M14.3 21V10" />
-    <path d="M2.5 10 12 3.5l9.5 6.5" />
+    <path d="M12 2 22 12 12 22 2 12Z" />
+    <path d="M12 7.5 16.5 12 12 16.5 7.5 12Z" />
   </Svg>
 )
 export const GlobeIcon = (p: IconProps) => (
