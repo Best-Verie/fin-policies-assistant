@@ -310,12 +310,15 @@ function Answered({ entry, onToggleSimple, onUpdate, onViewSource }: Omit<Props,
         <AnswerText answer={answer} onCite={onCite} />
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={onToggleSimple} disabled={entry.simplifying} className={cx(btn.soft, btn.sm)}>
-          <SimplifyIcon size={16} />
-          {entry.simple ? t.original : t.simpler}
-        </button>
-      </div>
+      {/* Rewriting needs an LLM, so passage-only answers can't be simplified. */}
+      {answer.mode !== 'passages' && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={onToggleSimple} disabled={entry.simplifying} className={cx(btn.soft, btn.sm)}>
+            <SimplifyIcon size={16} />
+            {entry.simple ? t.original : t.simpler}
+          </button>
+        </div>
+      )}
 
       <section className="mt-5.5 border-t border-line pt-4" aria-label={t.sources}>
         <h3 className="m-0 flex items-center gap-2 text-[15px] font-bold">

@@ -12,6 +12,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     claude_model: str = "claude-opus-5-5"
 
+    # Google Gemini writes the answers. Without a key, /api/ask returns the
+    # best matching passages instead of a written answer.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.6-flash"
+    answer_top_k: int = 6
+
     database_url: str = "postgresql://finpol:finpol_dev_password@localhost:5433/finpol"
 
     embedding_model: str = "intfloat/multilingual-e5-base"

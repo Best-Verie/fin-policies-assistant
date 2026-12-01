@@ -30,6 +30,8 @@ export type Answer = {
   text: string // contains markers like [1], [2]
   citations: Citation[]
   warnings: Warning[]
+  // Extension: "passages" means no LLM wrote this, it lists the best passages.
+  mode?: 'generated' | 'passages' | 'none'
 }
 
 export type DocumentSummary = {

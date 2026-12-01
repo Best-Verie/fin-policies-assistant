@@ -3,8 +3,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from . import answer as answers
 from .config import settings
 from .db import check_database
+from .gemini import GeminiError, GeminiNotConfigured, GeminiRateLimited
 from .ingestion import pipeline
 from .ingestion.models import EmbeddedChunk
 from .llm import ClaudeNotConfigured, ClaudeRefused, ask_claude
@@ -85,3 +87,36 @@ class SearchRequest(BaseModel):
 def search_documents(body: SearchRequest) -> dict:
     hits = pipeline.search(body.question, top_k=body.top_k)
     return {"question": body.question, "results": hits}
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    language: answers.Lang = "en"
+
+
+@app.post("/api/ask", response_model=answers.Answer)
+def ask(body: AskRequest) -> answers.Answer:
+    """Search the documents and return a short answer with citations."""
+    try:
+        return answers.answer_question(body.question, body.language)
+    except GeminiRateLimited as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except GeminiError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+class SimplifyRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: answers.Lang = "en"
+
+
+@app.post("/api/ask/simplify")
+def simplify_answer(body: SimplifyRequest) -> dict:
+    try:
+        return {"text": answers.simplify(body.text, body.language)}
+    except GeminiNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except GeminiRateLimited as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except GeminiError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))

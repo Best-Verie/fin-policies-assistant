@@ -4,6 +4,7 @@ import type { AskDemoOptions, Conversation } from '../app/useConversation'
 import AnswerCard from '../components/AnswerCard'
 import { ArrowRightIcon, InfoIcon } from '../components/Icons'
 import { btn, cx, wrap } from '../components/ui'
+import { USE_MOCK } from '../mock/answerApi'
 import type { Outcome } from '../mock/answers'
 import type { Citation } from '../types'
 
@@ -114,7 +115,7 @@ export default function AskPage({ conversation, onViewSource }: { conversation: 
               <button
                 key={c.q}
                 type="button"
-                onClick={() => ask(c.q, { outcome: c.outcome })}
+                onClick={() => ask(c.q, USE_MOCK ? { outcome: c.outcome } : undefined)}
                 className="flex min-h-13 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-ink/15 bg-surface px-3.5 py-3 text-left text-[15px] leading-snug text-ink transition-[box-shadow,border-color] hover:border-ink hover:shadow-[3px_3px_0_var(--primary)]"
               >
                 <span className="mt-px flex-none rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold text-muted">{c.lang.toUpperCase()}</span>

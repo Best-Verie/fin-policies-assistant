@@ -6,18 +6,18 @@ Full requirements: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Current status
 
-**Phase 1: Foundation.** The pieces are wired together, but there is no document ingestion or RAG yet.
+**Phase 3: Answers.** PDFs are ingested and searched, and `/api/ask` returns a short answer with citations. Google Gemini writes the answer; without a Gemini key, the app returns the best matching passages instead.
 
-- `backend/`: FastAPI app with health checks and a Claude test endpoint
-- `frontend/`: React + TypeScript + Tailwind status page
-- `db/`: Postgres 16 with pgvector, run through Docker Compose
+- `backend/`: FastAPI app: ingestion, search, `/api/ask` (Gemini), health checks
+- `frontend/`: the public React + TypeScript + Tailwind app (Ask, documents, About, Admin, landing page). Live demo with sample data: https://best-verie.github.io/fin-policies-assistant/
+- `db/`: Postgres 16 with pgvector, run through Docker Compose (not used for storage yet)
 
 ## Prerequisites
 
 - Python 3.12
 - Node.js 22+
 - Docker Desktop (for the database)
-- An Anthropic API key
+- Optional: a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) for written answers
 
 ## Setup
 
@@ -29,7 +29,7 @@ All commands are PowerShell, run from the project root.
 Copy-Item .env.example .env
 ```
 
-Open `.env` and set `ANTHROPIC_API_KEY`.
+Open `.env` and set `GEMINI_API_KEY` if you have one. Change `GEMINI_MODEL` if you hit the free tier's limits (a Flash-Lite model usually has higher ones). `ANTHROPIC_API_KEY` is only used by the `/api/claude/ping` test endpoint.
 
 ### 2. Database
 
@@ -60,7 +60,9 @@ npm install
 npm run dev
 ```
 
-The page shows a green or red dot for the API and the database, and has a box for sending a test message to Claude.
+In development, questions typed on the Ask page go to the backend through Vite's proxy. The example chips do too; only the "Prototype: Preview an answer state" buttons use sample data. The old status page is at http://localhost:5173/#/dev.
+
+Set `VITE_USE_MOCK=true` to run the frontend on sample data without a backend. Production builds without `VITE_API_BASE` (like the GitHub Pages one) always use sample data.
 
 ## Tests
 
@@ -69,12 +71,16 @@ cd backend
 .\.venv\Scripts\python -m pytest
 ```
 
-## API endpoints (Phase 1)
+## API endpoints
 
 | Method | Path | Purpose |
 | ------ | ---- | ------- |
 | GET | `/api/health` | API is running |
 | GET | `/api/health/db` | Postgres reachable and pgvector installed |
+| GET | `/api/documents` | Documents ingested so far |
+| POST | `/api/search` | `{"question", "top_k"}`: most similar passages |
+| POST | `/api/ask` | `{"question", "language": "en"\|"fr"\|"rw"}`: answer with citations and warnings |
+| POST | `/api/ask/simplify` | `{"text", "language"}`: rewrite an answer more simply (needs Gemini) |
 | POST | `/api/claude/ping` | Send `{"message": "..."}` to Claude, get the reply back |
 
 ## Phase 2: Document ingestion (no database yet)
@@ -108,6 +114,18 @@ Slow tests that load the real model:
 $env:RUN_SLOW = "1"; .\.venv\Scripts\python -m pytest; Remove-Item Env:RUN_SLOW
 ```
 
-## Next: Phase 3
+## Phase 3: Answers with Gemini
 
-Answer questions with Claude using the retrieved chunks, with citations to document and page.
+`backend/app/answer.py`:
+
+1. Searches the ingested chunks (top 6).
+2. Sends them to Gemini as numbered passages, labelled CURRENT, OUTDATED or PROPOSAL, with rules: answer only from the passages, in the user's language, cite each claim as `[n]`, flag proposals and outdated sources, say when sources disagree, and give up when the passages don't answer.
+3. Keeps only the passages the answer actually cites, renumbers them 1..n, and drops markers that point at nothing. An answer with no valid citation is returned as "no answer found".
+4. Sets the warnings (`relies_on_proposal`, `relies_on_outdated`, `conflicting_sources`) from the documents' metadata and Gemini's disagreement flag.
+
+`backend/app/gemini.py` is the only file that uses the Gemini SDK. Tests replace it with a fake, so `pytest` needs no key or network.
+
+## Next
+
+- Store chunks and vectors in Postgres/pgvector instead of `data/processed/`
+- Host the backend so the live site can use real answers

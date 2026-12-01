@@ -91,15 +91,23 @@ def search(question: str, top_k: int = 5, in_dir: Path | None = None) -> list[di
     # Vectors are normalized, so the dot product is the cosine similarity.
     scores = matrix @ embed_query(question)
     best = np.argsort(-scores)[:top_k]
-    return [
-        {
-            "score": round(float(scores[i]), 4),
-            "document": rows[i][0].metadata.title,
-            "institution": rows[i][0].metadata.institution,
-            "legal_status": rows[i][0].metadata.legal_status.value,
-            "pages": f"{rows[i][1].page_start}-{rows[i][1].page_end}",
-            "language": rows[i][1].language.value,
-            "text": rows[i][1].text,
-        }
-        for i in best
-    ]
+    return [_hit(rows[i][0], rows[i][1], float(scores[i])) for i in best]
+
+
+def _hit(doc: IngestionResult, chunk: EmbeddedChunk, score: float) -> dict:
+    meta = doc.metadata
+    return {
+        "score": round(score, 4),
+        "document": meta.title,
+        "institution": meta.institution,
+        "legal_status": meta.legal_status.value,
+        "pages": f"{chunk.page_start}-{chunk.page_end}",
+        "language": chunk.language.value,
+        "text": chunk.text,
+        # Metadata the answer card needs for its citations.
+        "doc_id": Path(doc.source_file).stem,
+        "publication_date": meta.publication_date.isoformat() if meta.publication_date else None,
+        "effective_date": meta.effective_date.isoformat() if meta.effective_date else None,
+        "is_current": meta.is_current,
+        "source_url": str(meta.source_url) if meta.source_url else None,
+    }
