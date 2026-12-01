@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { listDocuments, searchDocuments, type DocumentSummary, type SearchHit } from './api'
+import { listDocuments, searchDocuments, type DocumentSummary, type SearchHit } from '../api'
 
 const LANGUAGE_LABELS: Record<string, string> = {
   en: 'English',
