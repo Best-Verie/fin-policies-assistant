@@ -1,0 +1,25 @@
+# Render blueprint for the backend API (free plan).
+# In Render: New > Blueprint, pick this repository, then fill in the values
+# marked "sync: false" when asked. They are secrets and never live in git.
+services:
+  - type: web
+    name: fin-policies-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Database migrations run automatically when the app starts.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Where the frontend is served from, comma-separated.
+      - key: FRONTEND_ORIGINS
+        sync: false
