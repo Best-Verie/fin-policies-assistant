@@ -2,7 +2,6 @@ import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { useT } from '../app/prefs'
 import { href } from '../app/router'
 import { formatDate, formatPages } from '../i18n/strings'
-import { getDocument } from '../mock/documents'
 import type { Citation } from '../types'
 import { InstitutionBadge, StatusBadge, TypeBadge } from './Badges'
 import { ClockIcon, CloseIcon, ExternalIcon } from './Icons'
@@ -13,8 +12,7 @@ export default function SourceViewer({ citation, onClose }: { citation: Citation
   const t = useT()
   const closeRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const doc = getDocument(citation.doc_id)
-  const newer = getDocument(doc?.replaced_by)
+  const origLangs = citation.original_languages ?? []
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
@@ -51,7 +49,7 @@ export default function SourceViewer({ citation, onClose }: { citation: Citation
     [t.institution, t.inst[citation.institution] ?? citation.institution, true],
     [t.published, formatDate(citation.publication_date, t)],
     [t.effective, formatDate(citation.effective_date, t)],
-    [t.orig_lang, doc ? doc.original_languages.map((l) => t.langs[l]).join(', ') : '—'],
+    [t.orig_lang, origLangs.length ? origLangs.map((l) => t.langs[l] ?? l).join(', ') : '—'],
     [t.passage_lang, t.langs[citation.language]],
   ]
 
@@ -88,9 +86,9 @@ export default function SourceViewer({ citation, onClose }: { citation: Citation
               <ClockIcon className="mt-0.5" />
               <div>
                 <p className="m-0">{t.warn_outdated}</p>
-                {newer && (
-                  <a href={href(`/documents/${newer.id}`)} onClick={onClose} className="mt-1 inline-block font-semibold text-warn underline underline-offset-[3px] hover:text-warn">
-                    {t.see_newer}: {newer.title}
+                {citation.replaced_by && (
+                  <a href={href(`/documents/${citation.replaced_by}`)} onClick={onClose} className="mt-1 inline-block font-semibold text-warn underline underline-offset-[3px] hover:text-warn">
+                    {t.see_newer}
                   </a>
                 )}
               </div>

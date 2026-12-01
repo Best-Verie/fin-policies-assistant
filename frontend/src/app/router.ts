@@ -9,7 +9,7 @@ export type Route =
   | { name: 'document'; id: string }
   | { name: 'about' }
   | { name: 'admin'; tab: 'documents' | 'users' }
-  | { name: 'dev' }
+  | { name: 'accept-invite'; token: string }
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/\/+$/, '') || '/'
@@ -25,8 +25,8 @@ export function parseRoute(hash: string): Route {
       return { name: 'about' }
     case 'admin':
       return { name: 'admin', tab: parts[1] === 'users' ? 'users' : 'documents' }
-    case 'dev':
-      return { name: 'dev' }
+    case 'accept-invite':
+      return parts[1] ? { name: 'accept-invite', token: decodeURIComponent(parts[1]) } : { name: 'landing' }
     default:
       return { name: 'landing' }
   }

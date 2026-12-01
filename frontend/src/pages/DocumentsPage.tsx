@@ -1,15 +1,29 @@
 import { useMemo, useState } from 'react'
+import { getDocument, listDocuments } from '../api/public'
 import { useT } from '../app/prefs'
 import { href } from '../app/router'
+import { useFetch } from '../app/useFetch'
 import { InstitutionBadge, StatusBadge, TypeBadge } from '../components/Badges'
-import { ArrowLeftIcon, ClockIcon, ExternalIcon, SearchIcon } from '../components/Icons'
+import { ArrowLeftIcon, ClockIcon, ExternalIcon, RefreshIcon, SearchIcon } from '../components/Icons'
 import { btn, card, cx, field, input, label, linkBtn, wrapWide } from '../components/ui'
 import { formatDate } from '../i18n/strings'
-import { DOCUMENTS, getDocument } from '../mock/documents'
 import type { Language, LegalStatus } from '../types'
 
 const TYPES: LegalStatus[] = ['law', 'regulation', 'policy', 'guideline', 'proposal', 'explanatory']
 const LANGS: Language[] = ['en', 'fr', 'rw']
+
+function LoadError({ onRetry }: { onRetry: () => void }) {
+  const t = useT()
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-line px-4 py-8 text-center" role="alert">
+      <p className="m-0 text-muted">{t.load_error}</p>
+      <button type="button" className={cx(btn.ghost, btn.sm, 'mt-3')} onClick={onRetry}>
+        <RefreshIcon size={16} />
+        {t.retry}
+      </button>
+    </div>
+  )
+}
 
 export function DocumentsPage() {
   const t = useT()
@@ -18,10 +32,13 @@ export function DocumentsPage() {
   const [type, setType] = useState('')
   const [lang, setLang] = useState('')
   const [status, setStatus] = useState('')
+  const { data, error, loading, reload } = useFetch('documents', (signal) => listDocuments(signal))
+  const all = useMemo(() => data ?? [], [data])
+  const institutions = useMemo(() => [...new Set(all.map((d) => d.institution))].sort(), [all])
 
   const docs = useMemo(() => {
     const query = q.trim().toLowerCase()
-    return DOCUMENTS.filter(
+    return all.filter(
       (d) =>
         (!query || d.title.toLowerCase().includes(query)) &&
         (!inst || d.institution === inst) &&
@@ -29,7 +46,7 @@ export function DocumentsPage() {
         (!lang || d.original_languages.includes(lang as Language)) &&
         (!status || (status === 'current') === d.is_current),
     )
-  }, [q, inst, type, lang, status])
+  }, [all, q, inst, type, lang, status])
 
   const active = Boolean(q || inst || type || lang || status)
   const clear = () => {
@@ -63,7 +80,7 @@ export function DocumentsPage() {
           </label>
           <select id="f-inst" value={inst} onChange={(e) => setInst(e.target.value)} className={selectCls}>
             <option value="">{t.all}</option>
-            {['BNR', 'MINECOFIN', 'RRA', 'CMA'].map((i) => (
+            {institutions.map((i) => (
               <option key={i} value={i}>
                 {i}
               </option>
@@ -110,7 +127,7 @@ export function DocumentsPage() {
 
       <div className="mt-4.5 mb-2.5 flex min-h-10 flex-wrap items-center justify-between gap-2 text-sm text-muted">
         <p className="m-0" role="status">
-          {docs.length} {t.results}
+          {loading ? t.loading : `${docs.length} ${t.results}`}
         </p>
         {active && (
           <button type="button" className={linkBtn} onClick={clear}>
@@ -119,8 +136,16 @@ export function DocumentsPage() {
         )}
       </div>
 
-      {docs.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-muted">{t.no_docs}</p>
+      {error ? (
+        <LoadError onRetry={reload} />
+      ) : loading ? (
+        <div className="flex flex-col gap-2.5" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="skel block h-24 rounded-xl bg-surface-2" />
+          ))}
+        </div>
+      ) : docs.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-muted">{all.length === 0 ? t.no_docs_yet : t.no_docs}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {docs.map((d) => (
@@ -155,8 +180,8 @@ export function DocumentsPage() {
 
 export function DocumentDetailPage({ id }: { id: string }) {
   const t = useT()
-  const doc = getDocument(id)
-  const newer = getDocument(doc?.replaced_by)
+  const { data: doc, error, loading, reload } = useFetch(`document:${id}`, (signal) => getDocument(id, signal))
+  const notFound = error && 'status' in error && error.status === 404
 
   return (
     <div className={wrapWide}>
@@ -164,8 +189,12 @@ export function DocumentDetailPage({ id }: { id: string }) {
         <ArrowLeftIcon size={16} />
         {t.back}
       </a>
-      {!doc ? (
+      {loading ? (
+        <span className="skel mt-2 block h-64 rounded-xl bg-surface-2" aria-hidden="true" />
+      ) : notFound || (!error && !doc) ? (
         <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-8 text-center text-muted">{t.doc_not_found}</p>
+      ) : error || !doc ? (
+        <LoadError onRetry={reload} />
       ) : (
         <article className={cx(card, 'mt-2 flex flex-col gap-4.5')}>
           <div className="flex flex-wrap gap-1.5">
@@ -179,9 +208,9 @@ export function DocumentDetailPage({ id }: { id: string }) {
               <ClockIcon className="mt-0.5" />
               <div>
                 <p className="m-0">{t.superseded}</p>
-                {newer && (
-                  <a href={href(`/documents/${newer.id}`)} className="mt-1 inline-block font-semibold text-warn underline underline-offset-[3px] hover:text-warn">
-                    {t.replaced_by}: {newer.title}
+                {doc.replaced_by && (
+                  <a href={href(`/documents/${doc.replaced_by}`)} className="mt-1 inline-block font-semibold text-warn underline underline-offset-[3px] hover:text-warn">
+                    {t.replaced_by}: {doc.replaced_by_title ?? doc.replaced_by}
                   </a>
                 )}
               </div>
@@ -196,7 +225,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
                 [t.published, formatDate(doc.publication_date, t)],
                 [t.effective, formatDate(doc.effective_date, t)],
                 [t.pages_total, String(doc.page_count)],
-                [t.orig_lang, doc.original_languages.map((l) => t.langs[l]).join(', ')],
+                [t.orig_lang, doc.original_languages.map((l) => t.langs[l]).join(', ') || '—'],
               ] as [string, string, boolean?][]
             ).map(([k, v, full]) => (
               <div key={k} className={cx('min-w-0', full && 'col-span-2 md:col-span-3')}>

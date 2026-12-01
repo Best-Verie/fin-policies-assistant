@@ -1,51 +1,53 @@
-"""multilingual-e5 embeddings.
+"""Search vectors from Gemini's embedding model.
 
-e5 was trained with prefixes: "passage: " for documents and "query: " for
-questions. Leaving them out noticeably hurts retrieval, so always go through
-these helpers instead of calling the model directly.
+Documents and questions use different task types (RETRIEVAL_DOCUMENT vs
+RETRIEVAL_QUERY); mixing them up noticeably hurts search, so always go through
+these helpers.
 """
 
-import logging
-from functools import lru_cache
-
-import numpy as np
+import math
 
 from ..config import settings
+from ..gemini import GeminiError, GeminiNotConfigured, GeminiRateLimited, get_client
 
-log = logging.getLogger(__name__)
-
-MAX_TOKENS = 512
-
-
-@lru_cache(maxsize=1)
-def _model():
-    # Imported here so the API can start without loading torch.
-    from sentence_transformers import SentenceTransformer
-
-    log.info("Loading embedding model %s (first run downloads ~1 GB)", settings.embedding_model)
-    model = SentenceTransformer(settings.embedding_model)
-    dim = model.get_sentence_embedding_dimension()
-    if dim != settings.embedding_dim:
-        raise ValueError(
-            f"{settings.embedding_model} produces {dim}-dim vectors but EMBEDDING_DIM={settings.embedding_dim}"
-        )
-    return model
+BATCH_SIZE = 100  # the API's limit per request
 
 
-def count_truncated(texts: list[str]) -> int:
-    """How many passages exceed the model's 512-token limit (their tail is ignored)."""
-    tokenizer = _model().tokenizer
-    return sum(1 for t in texts if len(tokenizer.encode("passage: " + t)) > MAX_TOKENS)
+def _normalize(values: list[float]) -> list[float]:
+    # Gemini only normalizes full-size vectors; shortened ones need it here so
+    # cosine distance in pgvector behaves.
+    norm = math.sqrt(sum(v * v for v in values)) or 1.0
+    return [v / norm for v in values]
 
 
-def embed_passages(texts: list[str], batch_size: int = 16) -> np.ndarray:
-    return _model().encode(
-        ["passage: " + t for t in texts],
-        batch_size=batch_size,
-        normalize_embeddings=True,
-        show_progress_bar=len(texts) > batch_size,
-    )
+def _embed(texts: list[str], task_type: str) -> list[list[float]]:
+    if not settings.gemini_api_key:
+        raise GeminiNotConfigured("GEMINI_API_KEY is not set; it is needed to embed text")
+
+    from google.genai import errors, types
+
+    config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=settings.embedding_dim)
+    vectors: list[list[float]] = []
+    for start in range(0, len(texts), BATCH_SIZE):
+        batch = texts[start : start + BATCH_SIZE]
+        try:
+            result = get_client().models.embed_content(model=settings.embedding_model, contents=batch, config=config)
+        except errors.APIError as exc:
+            if exc.code == 429:
+                raise GeminiRateLimited("Gemini embedding rate limit hit, try again shortly") from exc
+            raise GeminiError(f"Gemini embedding failed ({exc.code})") from exc
+        except Exception as exc:
+            raise GeminiError("Could not reach the Gemini API") from exc
+        got = [e.values for e in result.embeddings or []]
+        if len(got) != len(batch):
+            raise GeminiError(f"Gemini returned {len(got)} vectors for {len(batch)} texts")
+        vectors.extend(_normalize(list(v)) for v in got)
+    return vectors
 
 
-def embed_query(question: str) -> np.ndarray:
-    return _model().encode("query: " + question, normalize_embeddings=True)
+def embed_passages(texts: list[str]) -> list[list[float]]:
+    return _embed(texts, "RETRIEVAL_DOCUMENT")
+
+
+def embed_query(question: str) -> list[float]:
+    return _embed([question], "RETRIEVAL_QUERY")[0]

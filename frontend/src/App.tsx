@@ -4,8 +4,8 @@ import { useRoute } from './app/router'
 import { useConversation } from './app/useConversation'
 import AppShell from './components/AppShell'
 import SourceViewer from './components/SourceViewer'
-import DevDashboard from './dev/DevDashboard'
 import AboutPage from './pages/AboutPage'
+import AcceptInvitePage from './pages/AcceptInvitePage'
 import AdminPage from './pages/AdminPage'
 import AskPage from './pages/AskPage'
 import { DocumentDetailPage, DocumentsPage } from './pages/DocumentsPage'
@@ -20,7 +20,6 @@ export default function App() {
   const [viewing, setViewing] = useState<Citation | null>(null)
 
   if (route.name === 'landing') return <LandingPage />
-  if (route.name === 'dev') return <DevDashboard />
 
   let page
   switch (route.name) {
@@ -38,6 +37,9 @@ export default function App() {
       break
     case 'admin':
       page = <AdminPage tab={route.tab} />
+      break
+    case 'accept-invite':
+      page = <AcceptInvitePage token={route.token} />
       break
   }
 

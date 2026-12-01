@@ -1,4 +1,5 @@
-// Shapes the real answer API will return (see the design brief, section 8).
+// Shapes returned by the backend API (see the design brief, section 8, plus
+// the fields the backend adds for linking documents together).
 
 export type Language = 'en' | 'fr' | 'rw'
 
@@ -16,8 +17,9 @@ export type Citation = {
   effective_date: string | null
   is_current: boolean
   source_url: string | null
-  // Proposed extension: lets the UI link a citation to its library entry.
-  doc_id?: string
+  doc_id?: string | null // library id of the cited document
+  original_languages?: Language[]
+  replaced_by?: string | null // library id of the newer version
 }
 
 export type AnswerStatus = 'answered' | 'insufficient_evidence' | 'error'
@@ -30,7 +32,7 @@ export type Answer = {
   text: string // contains markers like [1], [2]
   citations: Citation[]
   warnings: Warning[]
-  // Extension: "passages" means no LLM wrote this, it lists the best passages.
+  // "passages": Gemini was busy, so this lists the best passages instead.
   mode?: 'generated' | 'passages' | 'none'
 }
 
@@ -41,12 +43,35 @@ export type DocumentSummary = {
   legal_status: LegalStatus
   publication_date: string | null
   effective_date: string | null
+  version?: string | null
   original_languages: Language[]
   page_count: number
   is_current: boolean
   source_url: string | null
-  // Proposed extension: id of the document that replaced this one.
   replaced_by?: string | null
+  replaced_by_title?: string | null
 }
 
-export type Institution = 'BNR' | 'MINECOFIN' | 'RRA' | 'CMA'
+export type ProcessingStatus = 'uploaded' | 'extracting' | 'chunking' | 'embedding' | 'ready' | 'failed'
+
+export type AdminDocument = DocumentSummary & {
+  status: ProcessingStatus
+  failure_reason: string | null
+  source_file: string
+  created_at: string
+  updated_at: string
+  chunks: { rw: number; en: number; fr: number }
+}
+
+export type Role = 'admin' | 'editor' | 'reviewer'
+
+export type TeamMember = {
+  id: number
+  email: string
+  name: string
+  role: Role
+  status: 'active' | 'invited' | 'deactivated'
+  review_languages: Language[]
+  created_at: string | null
+  last_login_at: string | null
+}

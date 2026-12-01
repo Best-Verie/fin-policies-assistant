@@ -39,6 +39,10 @@ def _client(api_key: str):
     return genai.Client(api_key=api_key)
 
 
+def get_client():
+    return _client(settings.gemini_api_key)
+
+
 def models_to_try() -> list[str]:
     fallbacks = [m.strip() for m in settings.gemini_fallback_models.split(",") if m.strip()]
     return list(dict.fromkeys([settings.gemini_model, *fallbacks]))

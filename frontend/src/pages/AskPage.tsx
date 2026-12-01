@@ -1,33 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useT } from '../app/prefs'
-import type { AskDemoOptions, Conversation } from '../app/useConversation'
+import type { Conversation } from '../app/useConversation'
 import AnswerCard from '../components/AnswerCard'
 import { ArrowRightIcon, InfoIcon } from '../components/Icons'
 import { btn, cx, wrap } from '../components/ui'
-import { USE_MOCK } from '../mock/answerApi'
-import type { Outcome } from '../mock/answers'
 import type { Citation } from '../types'
 
-const CHIPS: { q: string; lang: 'en' | 'fr' | 'rw'; outcome: Outcome }[] = [
-  { q: 'What documents do I need to open a bank account?', lang: 'en', outcome: 'bank' },
-  { q: 'Quel est le capital minimum pour une banque ?', lang: 'fr', outcome: 'capital' },
-  { q: 'Ni iyihe misoro isabwa ubucuruzi buto?', lang: 'rw', outcome: 'tax' },
-  { q: 'Will mobile money transfer fees change next year?', lang: 'en', outcome: 'momo' },
+// Starter questions in each language. They are sent to the real API like any typed question.
+const CHIPS: { q: string; lang: 'en' | 'fr' | 'rw' }[] = [
+  { q: 'What documents do I need to open a bank account?', lang: 'en' },
+  { q: 'Quel est le capital minimum pour une banque ?', lang: 'fr' },
+  { q: 'Ni iyihe misoro isabwa ubucuruzi buto?', lang: 'rw' },
+  { q: 'Will mobile money transfer fees change next year?', lang: 'en' },
 ]
-
-// Prototype only: lets reviewers reach every answer state from the mock data.
-const DEMOS: { label: string; q: string; opts: AskDemoOptions }[] = [
-  { label: 'Answered, 2 sources', q: 'What documents do I need to open a bank account?', opts: { outcome: 'bank' } },
-  { label: 'Proposal warning', q: 'Will mobile money transfer fees change next year?', opts: { outcome: 'momo' } },
-  { label: 'Outdated source', q: 'When is the deadline to file my annual income tax return?', opts: { outcome: 'filing' } },
-  { label: 'Sources conflict (FR)', q: 'Quel est le capital minimum pour une banque ?', opts: { outcome: 'capital' } },
-  { label: 'Kinyarwanda answer', q: 'Ni iyihe misoro isabwa ubucuruzi buto?', opts: { outcome: 'tax' } },
-  { label: 'Not enough information', q: 'Can I get a loan for a motorbike without a payslip?', opts: { outcome: 'none' } },
-  { label: 'Error', q: 'How do I open a bank account for my business?', opts: { outcome: 'error' } },
-  { label: 'Loading (stays)', q: 'How do I report mobile money fraud?', opts: { stall: true } },
-]
-
-const SHOW_DEMOS = import.meta.env.VITE_SHOW_DEMOS !== 'false'
 
 export default function AskPage({ conversation, onViewSource }: { conversation: Conversation; onViewSource: (c: Citation) => void }) {
   const t = useT()
@@ -115,7 +100,7 @@ export default function AskPage({ conversation, onViewSource }: { conversation: 
               <button
                 key={c.q}
                 type="button"
-                onClick={() => ask(c.q, USE_MOCK ? { outcome: c.outcome } : undefined)}
+                onClick={() => ask(c.q)}
                 className="flex min-h-13 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-ink/15 bg-surface px-3.5 py-3 text-left text-[15px] leading-snug text-ink transition-[box-shadow,border-color] hover:border-ink hover:shadow-[3px_3px_0_var(--primary)]"
               >
                 <span className="mt-px flex-none rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold text-muted">{c.lang.toUpperCase()}</span>
@@ -126,28 +111,13 @@ export default function AskPage({ conversation, onViewSource }: { conversation: 
         </section>
       )}
 
-      <div className="mt-7 flex flex-wrap items-start gap-2.5">
-        {SHOW_DEMOS && (
-          <details className="flex-[1_1_280px] rounded-xl border border-dashed border-line bg-surface px-3.5 text-sm" lang="en">
-            <summary className="flex min-h-11 cursor-pointer items-center gap-2 py-2.5 font-semibold text-muted">
-              <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold tracking-wide uppercase">Prototype</span>
-              Preview an answer state
-            </summary>
-            <div className="flex flex-wrap gap-2 pb-3.5">
-              {DEMOS.map((d) => (
-                <button key={d.label} type="button" className={cx(btn.ghost, btn.sm)} onClick={() => ask(d.q, d.opts)}>
-                  {d.label}
-                </button>
-              ))}
-            </div>
-          </details>
-        )}
-        {!empty && (
+      {!empty && (
+        <div className="mt-7">
           <button type="button" className={cx(btn.ghost, btn.sm)} onClick={clear}>
             {t.new_chat}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -3,7 +3,8 @@ import { useT } from '../app/prefs'
 import { href } from '../app/router'
 import type { Entry, ReportReason } from '../app/useConversation'
 import { formatDate, formatPages } from '../i18n/strings'
-import { getDocument, INSTITUTION_URLS } from '../mock/documents'
+import { sendFeedback } from '../api/public'
+import { INSTITUTION_URLS } from '../i18n/institutions'
 import type { Answer, Citation } from '../types'
 import { InstitutionBadge, StatusBadge, TypeBadge } from './Badges'
 import { AlertIcon, ClockIcon, DocIcon, ErrorIcon, FlagIcon, RefreshIcon, SearchIcon, SimplifyIcon, SplitIcon, ThumbDownIcon, ThumbUpIcon } from './Icons'
@@ -89,7 +90,7 @@ function NotFound() {
   )
 }
 
-function ErrorState({ onRetry }: { onRetry: () => void }) {
+function ErrorState({ onRetry, detail }: { onRetry: () => void; detail?: string }) {
   const t = useT()
   return (
     <div className="flex items-start gap-3.5" role="alert">
@@ -99,6 +100,11 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
       <div className="min-w-0">
         <h3 className="m-0 mb-1.5 text-lg leading-snug font-bold text-err">{t.error_title}</h3>
         <p className="m-0 text-muted">{t.error_body}</p>
+        {detail && (
+          <p className="mt-1 mb-0 text-sm text-muted" lang="en">
+            {detail}
+          </p>
+        )}
         <button type="button" onClick={onRetry} className={cx(btn.primary, btn.sm, 'mt-3')}>
           <RefreshIcon size={16} />
           {t.retry}
@@ -184,25 +190,42 @@ function Feedback({ entry, onUpdate }: { entry: Entry; onUpdate: Props['onUpdate
     ['outdated', t.r_outdated],
     ['unsupported', t.r_unsupported],
   ]
-  const send = (e: FormEvent) => {
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState(false)
+  const base = { question: entry.question, answer_text: entry.answer?.text ?? '', language: entry.answer?.language ?? 'en' } as const
+
+  const vote = (v: 'up' | 'down') => {
+    if (entry.vote === v) {
+      onUpdate({ vote: null })
+      return
+    }
+    // Votes are best-effort: a lost vote isn't worth bothering the reader about.
+    sendFeedback({ ...base, kind: v === 'up' ? 'helpful' : 'not_helpful' }).catch(() => undefined)
+    onUpdate(v === 'up' ? { vote: 'up' } : { vote: 'down', reportOpen: true, reportSent: false })
+  }
+
+  const send = async (e: FormEvent) => {
     e.preventDefault()
-    // TODO: POST the report to the backend once an endpoint exists.
-    onUpdate({ reportOpen: false, reportSent: true, reportChoice: null })
+    if (!entry.reportChoice) return
+    setSending(true)
+    setSendError(false)
+    try {
+      await sendFeedback({ ...base, kind: 'report', reason: entry.reportChoice })
+      onUpdate({ reportOpen: false, reportSent: true, reportChoice: null })
+    } catch {
+      setSendError(true)
+    } finally {
+      setSending(false)
+    }
   }
   return (
     <>
       <div className="mt-4.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-line pt-3.5">
         <span className="text-sm text-muted">{t.helpful}</span>
-        <button type="button" className={voteCls(entry.vote === 'up')} aria-pressed={entry.vote === 'up'} aria-label={t.yes} onClick={() => onUpdate({ vote: entry.vote === 'up' ? null : 'up' })}>
+        <button type="button" className={voteCls(entry.vote === 'up')} aria-pressed={entry.vote === 'up'} aria-label={t.yes} onClick={() => vote('up')}>
           <ThumbUpIcon />
         </button>
-        <button
-          type="button"
-          className={voteCls(entry.vote === 'down')}
-          aria-pressed={entry.vote === 'down'}
-          aria-label={t.no}
-          onClick={() => onUpdate(entry.vote === 'down' ? { vote: null } : { vote: 'down', reportOpen: true, reportSent: false })}
-        >
+        <button type="button" className={voteCls(entry.vote === 'down')} aria-pressed={entry.vote === 'down'} aria-label={t.no} onClick={() => vote('down')}>
           <ThumbDownIcon />
         </button>
         <span className="flex-1" />
@@ -235,13 +258,18 @@ function Feedback({ entry, onUpdate }: { entry: Entry; onUpdate: Props['onUpdate
             ))}
           </fieldset>
           <div className="mt-2.5 flex flex-wrap gap-2">
-            <button type="submit" className={cx(btn.primary, btn.sm)} disabled={!entry.reportChoice}>
+            <button type="submit" className={cx(btn.primary, btn.sm)} disabled={!entry.reportChoice || sending}>
               {t.send}
             </button>
             <button type="button" className={cx(btn.ghost, btn.sm)} onClick={() => onUpdate({ reportOpen: false, reportChoice: null })}>
               {t.cancel}
             </button>
           </div>
+          {sendError && (
+            <p className="mt-2 mb-0 text-sm text-err" role="alert">
+              {t.error_body}
+            </p>
+          )}
         </form>
       )}
       {entry.reportSent && (
@@ -268,8 +296,7 @@ function Answered({ entry, onToggleSimple, onUpdate, onViewSource }: Omit<Props,
     timer.current = setTimeout(() => setHighlight(null), 2600)
   }
 
-  const outdated = answer.citations.find((c) => !c.is_current)
-  const newer = getDocument(getDocument(outdated?.doc_id)?.replaced_by)
+  const newerId = answer.citations.find((c) => !c.is_current && c.replaced_by)?.replaced_by
 
   return (
     <>
@@ -286,9 +313,9 @@ function Answered({ entry, onToggleSimple, onUpdate, onViewSource }: Omit<Props,
       {answer.warnings.includes('relies_on_outdated') && (
         <Banner icon={<ClockIcon />}>
           <p className="m-0">{t.warn_outdated}</p>
-          {newer && (
-            <a href={href(`/documents/${newer.id}`)} className="mt-1 inline-block font-semibold text-warn underline underline-offset-[3px] hover:text-warn">
-              {t.see_newer}: {newer.title}
+          {newerId && (
+            <a href={href(`/documents/${newerId}`)} className="mt-1 inline-block font-semibold text-warn underline underline-offset-[3px] hover:text-warn">
+              {t.see_newer}
             </a>
           )}
         </Banner>
@@ -341,7 +368,7 @@ export default function AnswerCard(props: Props) {
   const { entry } = props
   let body: ReactNode
   if (entry.status === 'loading') body = <Loading phase={entry.phase} />
-  else if (entry.status === 'error') body = <ErrorState onRetry={props.onRetry} />
+  else if (entry.status === 'error') body = <ErrorState onRetry={props.onRetry} detail={entry.errorMessage} />
   else if (entry.answer?.status === 'insufficient_evidence') body = <NotFound />
   else if (entry.answer?.status === 'error') body = <ErrorState onRetry={props.onRetry} />
   else body = <Answered {...props} />

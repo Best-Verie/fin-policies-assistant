@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-finpol}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finpol_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-finpol}
     ports:
       - "${POSTGRES_PORT:-5433}:5432"

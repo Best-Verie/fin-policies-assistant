@@ -1,8 +1,7 @@
 from fastapi.testclient import TestClient
 
-from app import answer, gemini
+from app import answer, documents, gemini
 from app.config import settings
-from app.ingestion import pipeline
 from app.main import app
 
 client = TestClient(app)
@@ -34,7 +33,8 @@ HITS = [
 
 
 def use_hits(monkeypatch, hits):
-    monkeypatch.setattr(pipeline, "search", lambda question, top_k: hits)
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(documents, "search", lambda question, top_k: hits)
 
 
 def fake_gemini(monkeypatch, reply):
@@ -51,9 +51,16 @@ def fake_gemini(monkeypatch, reply):
     return calls
 
 
-def test_without_key_returns_best_passages(monkeypatch):
+def test_without_key_returns_503(monkeypatch):
     monkeypatch.setattr(settings, "gemini_api_key", "")
+    response = client.post("/api/ask", json={"question": "minimum capital"})
+    assert response.status_code == 503
+    assert "GEMINI_API_KEY" in response.json()["detail"]
+
+
+def test_busy_writer_falls_back_to_best_passages(monkeypatch):
     use_hits(monkeypatch, HITS)
+    fake_gemini(monkeypatch, gemini.GeminiError("every model is busy"))
 
     body = client.post("/api/ask", json={"question": "minimum capital", "language": "fr"}).json()
 
@@ -110,12 +117,19 @@ def test_unanswerable_or_uncited_answers_are_not_shown(monkeypatch):
     assert client.post("/api/ask", json={"question": "x"}).json()["status"] == "insufficient_evidence"
 
 
-def test_gemini_errors_map_to_http_codes(monkeypatch):
-    use_hits(monkeypatch, HITS)
-    fake_gemini(monkeypatch, gemini.GeminiRateLimited("slow down"))
+def test_search_errors_map_to_http_codes(monkeypatch):
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+
+    def rate_limited(question, top_k):
+        raise gemini.GeminiRateLimited("slow down")
+
+    monkeypatch.setattr(documents, "search", rate_limited)
     assert client.post("/api/ask", json={"question": "x"}).status_code == 429
 
-    fake_gemini(monkeypatch, gemini.GeminiError("boom"))
+    def broken(question, top_k):
+        raise gemini.GeminiError("boom")
+
+    monkeypatch.setattr(documents, "search", broken)
     assert client.post("/api/ask", json={"question": "x"}).status_code == 502
 
 

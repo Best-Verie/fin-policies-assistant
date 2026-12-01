@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { askQuestion, explainSimply, type Phase } from '../mock/answerApi'
-import type { Outcome } from '../mock/answers'
+import { askQuestion, explainSimply, type Phase } from '../api/public'
 import type { Answer, Language } from '../types'
 
 export type ReportReason = 'wrong' | 'outdated' | 'unsupported'
@@ -18,9 +17,8 @@ export type Entry = {
   reportOpen: boolean
   reportSent: boolean
   reportChoice: ReportReason | null
+  errorMessage?: string
 }
-
-export type AskDemoOptions = { outcome?: Outcome; stall?: boolean }
 
 let counter = 0
 
@@ -38,20 +36,18 @@ export function useConversation(lang: Language) {
   }, [])
 
   const run = useCallback(
-    (id: string, question: string, demo?: AskDemoOptions) => {
+    (id: string, question: string) => {
       controllers.current.get(id)?.abort()
       const controller = new AbortController()
       controllers.current.set(id, controller)
       askQuestion(question, lang, {
         signal: controller.signal,
-        outcome: demo?.outcome,
-        stall: demo?.stall,
         onPhase: (phase) => update(id, { phase }),
       })
         .then((answer) => update(id, { status: 'done', answer, original: answer, simple: false }))
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === 'AbortError') return
-          update(id, { status: 'error' })
+          update(id, { status: 'error', errorMessage: err instanceof Error ? err.message : undefined })
         })
         .finally(() => controllers.current.delete(id))
     },
@@ -59,7 +55,7 @@ export function useConversation(lang: Language) {
   )
 
   const ask = useCallback(
-    (question: string, demo?: AskDemoOptions) => {
+    (question: string) => {
       const q = question.trim()
       if (!q) return
       const id = `q${++counter}`
@@ -67,7 +63,7 @@ export function useConversation(lang: Language) {
         ...list,
         { id, question: q, status: 'loading', phase: 'searching', simple: false, simplifying: false, vote: null, reportOpen: false, reportSent: false, reportChoice: null },
       ])
-      run(id, q, demo)
+      run(id, q)
     },
     [run],
   )
@@ -76,7 +72,7 @@ export function useConversation(lang: Language) {
     (id: string) => {
       const entry = entries.find((e) => e.id === id)
       if (!entry) return
-      update(id, { status: 'loading', phase: 'searching' })
+      update(id, { status: 'loading', phase: 'searching', errorMessage: undefined })
       run(id, entry.question)
     },
     [entries, run, update],

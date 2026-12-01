@@ -1,21 +1,22 @@
 """Grounded answers: search the documents, then have Gemini write a short,
 cited answer from the passages it found.
 
-Without a GEMINI_API_KEY the endpoint still works: it returns the best
-matching passages as the answer ("passages" mode), so the app is usable
-for free and never invents anything.
+If every Gemini writing model is busy, the answer falls back to the best
+matching passages ("passages" mode) instead of failing.
 
 The response shapes match the frontend's `Answer` and `Citation` types.
 """
 
+import logging
 import re
 from typing import Literal
 
 from pydantic import BaseModel
 
-from . import gemini
+from . import documents, gemini
 from .config import settings
-from .ingestion import pipeline
+
+log = logging.getLogger(__name__)
 
 Lang = Literal["en", "fr", "rw"]
 WarningCode = Literal["relies_on_proposal", "relies_on_outdated", "conflicting_sources"]
@@ -39,6 +40,8 @@ class Citation(BaseModel):
     is_current: bool
     source_url: str | None
     doc_id: str | None = None
+    original_languages: list[str] = []
+    replaced_by: str | None = None
 
 
 class Answer(BaseModel):
@@ -129,6 +132,8 @@ def _citation(new_id: int, hit: dict) -> Citation:
         is_current=hit.get("is_current", True),
         source_url=hit.get("source_url"),
         doc_id=hit.get("doc_id"),
+        original_languages=hit.get("original_languages", []),
+        replaced_by=hit.get("replaced_by"),
     )
 
 
@@ -180,13 +185,18 @@ def _passages_answer(hits: list[dict], language: Lang) -> Answer:
 
 
 def answer_question(question: str, language: Lang, top_k: int | None = None) -> Answer:
-    hits = pipeline.search(question, top_k=top_k or settings.answer_top_k)
+    if not gemini.is_configured():
+        raise gemini.GeminiNotConfigured("GEMINI_API_KEY is not set")
+    hits = documents.search(question, top_k=top_k or settings.answer_top_k)
     if not hits:
         return _insufficient(language)
-    if not gemini.is_configured():
-        return _passages_answer(hits, language)
 
-    draft = gemini.generate_json(SYSTEM.format(language=LANG_NAMES[language]), _prompt(question, hits), _Draft)
+    try:
+        draft = gemini.generate_json(SYSTEM.format(language=LANG_NAMES[language]), _prompt(question, hits), _Draft)
+    except (gemini.GeminiError, gemini.GeminiRateLimited) as exc:
+        # Search worked, so show the passages rather than an error.
+        log.warning("Answer writing failed, returning passages instead: %s", exc)
+        return _passages_answer(hits, language)
     if not draft.answerable or not draft.answer.strip():
         return _insufficient(language)
 
