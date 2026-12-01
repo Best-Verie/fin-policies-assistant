@@ -4,6 +4,7 @@
 // Production builds set it to the hosted backend's URL.
 
 const API_BASE = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
+const REQUEST_TIMEOUT_MS = 90_000
 
 export class ApiError extends Error {
   status: number
@@ -26,15 +27,20 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   if (opts.json !== undefined) headers['Content-Type'] = 'application/json'
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`
 
+  // Never wait forever: a hosted backend waking from sleep can take ~60 s.
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout
+
   let res: Response
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method: opts.method ?? (opts.json !== undefined || opts.form ? 'POST' : 'GET'),
       headers,
       body: opts.form ?? (opts.json !== undefined ? JSON.stringify(opts.json) : undefined),
-      signal: opts.signal,
+      signal,
     })
   } catch (err) {
+    if (timeout.aborted) throw new ApiError(0, 'The server took too long to answer. Try again.')
     if (err instanceof DOMException && err.name === 'AbortError') throw err
     throw new ApiError(0, 'Could not reach the server. Check your connection and try again.')
   }

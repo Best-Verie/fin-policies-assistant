@@ -32,11 +32,16 @@ def is_configured() -> bool:
     return bool(settings.gemini_api_key)
 
 
+REQUEST_TIMEOUT_MS = 30_000
+
+
 @lru_cache(maxsize=1)
 def _client(api_key: str):
     from google import genai
+    from google.genai import types
 
-    return genai.Client(api_key=api_key)
+    # Without a timeout a stuck request would hold the reader's question forever.
+    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS))
 
 
 def get_client():
