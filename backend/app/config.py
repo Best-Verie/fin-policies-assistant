@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     # best matching passages instead of a written answer.
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.6-flash"
+    # Comma-separated. Tried in order when a model is overloaded (503) or
+    # rate-limited (429), which happens often on the free tier.
+    gemini_fallback_models: str = "gemini-3.5-flash-lite"
     answer_top_k: int = 6
 
     database_url: str = "postgresql://finpol:finpol_dev_password@localhost:5433/finpol"
