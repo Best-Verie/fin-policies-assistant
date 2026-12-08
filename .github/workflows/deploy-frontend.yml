@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-      # Lets the UI branch deploy before it is merged. Remove after merging.
-      - claude/rwanda-policy-assistant-ui-26810f
     paths:
       - frontend/**
       - .github/workflows/deploy-frontend.yml
