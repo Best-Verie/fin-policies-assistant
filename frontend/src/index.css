@@ -1,1 +1,137 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* "Rwandan modern": cream, charcoal and terracotta, after imigongo art. */
+:root {
+  --bg: #f4ede2;
+  --surface: #fbf7f0;
+  --surface-2: #ece2d3;
+  --ink: #1e1b18;
+  --muted: #5c5248;
+  --line: #d8cbb8;
+  --primary: #a2471f;
+  --primary-hover: #833816;
+  --on-primary: #fff8f0;
+  --primary-soft: #f3ddd0;
+  --deep: #1e1b18;
+  --on-deep: #f4ede2;
+  --focus: #1f5fa8;
+  --ok-bg: #e1ebd8;
+  --ok: #2e5e2e;
+  --warn-bg: #f6e4bc;
+  --warn: #6e4600;
+  --warn-line: #d9b36a;
+  --err-bg: #f8deda;
+  --err: #9b2416;
+  --mark: #f3d27a;
+  --hl: #f3ddd0;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #171310;
+  --surface: #201b17;
+  --surface-2: #2a241f;
+  --ink: #f1e8db;
+  --muted: #b5a898;
+  --line: #3a322b;
+  --primary: #e58a5c;
+  --primary-hover: #f0a27a;
+  --on-primary: #1e1b18;
+  --primary-soft: #3a2519;
+  --deep: #0f0c0a;
+  --on-deep: #f1e8db;
+  --focus: #8cc0ff;
+  --ok-bg: #1e2f1d;
+  --ok: #a6d49a;
+  --warn-bg: #3a2b0e;
+  --warn: #f0c66b;
+  --warn-line: #7a5b1c;
+  --err-bg: #3d1714;
+  --err: #ffaea4;
+  --mark: #6b4a12;
+  --hl: #3a2519;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-deep: var(--deep);
+  --color-on-deep: var(--on-deep);
+  --color-focus: var(--focus);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok: var(--ok);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn: var(--warn);
+  --color-warn-line: var(--warn-line);
+  --color-err-bg: var(--err-bg);
+  --color-err: var(--err);
+  --color-mark: var(--mark);
+  --color-hl: var(--hl);
+  --font-sans: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  /* Tighter corners than the Tailwind defaults: less "app", more print. */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  a {
+    color: var(--primary);
+  }
+  a:hover {
+    color: var(--primary-hover);
+  }
+  ::selection {
+    background: var(--primary-soft);
+  }
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.skel {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

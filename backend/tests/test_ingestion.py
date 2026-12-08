@@ -1,5 +1,3 @@
-import os
-
 import pytest
 
 from app.ingestion.chunking import chunk_blocks
@@ -121,30 +119,57 @@ def test_pipeline_without_embeddings(trilingual_pdf):
     assert all(c.page_start == c.page_end for c in result.chunks)
 
 
-# --- embeddings (downloads ~1 GB on first run) -------------------------------
+def test_pipeline_reports_stages_and_embeds(trilingual_pdf, monkeypatch):
+    from app.ingestion import embeddings
 
-slow = pytest.mark.skipif(os.environ.get("RUN_SLOW") != "1", reason="set RUN_SLOW=1 to run")
+    monkeypatch.setattr(embeddings, "embed_passages", lambda texts: [[1.0, 0.0]] * len(texts))
+    stages = []
 
+    result = ingest_pdf(trilingual_pdf, _metadata(), embed=True, on_stage=stages.append)
 
-@slow
-def test_embeddings_rank_relevant_passage_first():
-    from app.ingestion.embeddings import embed_passages, embed_query
-
-    passages = [EN_TEXT, "The weather in Kigali is usually mild throughout the year."]
-    vectors = embed_passages(passages)
-    assert vectors.shape == (2, 768)
-
-    scores = vectors @ embed_query("What is the minimum capital a bank must have?")
-    assert scores[0] > scores[1]
+    assert stages == ["chunking", "embedding"]
+    assert all(c.embedding == [1.0, 0.0] for c in result.chunks)
 
 
-@slow
-def test_cross_language_retrieval():
-    """An English question should still find the matching Kinyarwanda and French text."""
-    from app.ingestion.embeddings import embed_passages, embed_query
+# --- embeddings (Gemini, faked) ------------------------------------------------
 
-    unrelated = "Ikirere cy'i Kigali gikunze kuba cyiza umwaka wose."
-    vectors = embed_passages([RW_TEXT, FR_TEXT, unrelated])
-    scores = vectors @ embed_query("minimum capital required for a bank licence")
-    assert scores[0] > scores[2]
-    assert scores[1] > scores[2]
+
+def test_embeddings_use_task_types_and_normalize(monkeypatch):
+    from app import gemini
+    from app.config import settings
+    from app.ingestion import embeddings
+
+    calls = []
+
+    class Vec:
+        def __init__(self, values):
+            self.values = values
+
+    class Models:
+        def embed_content(self, model, contents, config):
+            calls.append((len(contents), config.task_type))
+            return type("R", (), {"embeddings": [Vec([3.0, 4.0]) for _ in contents]})()
+
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(gemini, "get_client", lambda: type("C", (), {"models": Models()})())
+    monkeypatch.setattr(embeddings, "get_client", gemini.get_client)
+    monkeypatch.setattr(embeddings, "BATCH_SIZE", 2)
+
+    vectors = embeddings.embed_passages([EN_TEXT, FR_TEXT, RW_TEXT])
+    query = embeddings.embed_query("minimum capital")
+
+    assert len(vectors) == 3
+    assert vectors[0] == pytest.approx([0.6, 0.8])  # scaled to length 1
+    assert query == pytest.approx([0.6, 0.8])
+    assert [c[0] for c in calls] == [2, 1, 1]  # batched, then the query
+    assert [c[1] for c in calls] == ["RETRIEVAL_DOCUMENT", "RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"]
+
+
+def test_embeddings_need_a_key(monkeypatch):
+    from app import gemini
+    from app.config import settings
+    from app.ingestion import embeddings
+
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    with pytest.raises(gemini.GeminiNotConfigured):
+        embeddings.embed_query("x")
